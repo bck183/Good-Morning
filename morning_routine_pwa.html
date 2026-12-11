@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Morning Routine" />
+  <title>Morning Routine PWA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    .progress-fill { transition: width 0.2s linear; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex justify-center">
+
+  <!-- Mobile App Shell -->
+  <div class="w-full max-w-[430px] bg-gradient-to-b from-indigo-50/70 via-slate-50 to-slate-100 min-h-screen flex flex-col relative shadow-2xl">
+
+    <!-- Top Header -->
+    <header class="safe-top px-5 pb-3 bg-white/80 backdrop-blur-md border-b border-slate-200/70 sticky top-0 z-20 flex items-center justify-between">
+      <div>
+        <p id="header-date" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Today</p>
+        <h1 id="header-title" class="text-xl font-extrabold text-slate-900 tracking-tight">Routine</h1>
+      </div>
+      <div id="streak-badge" class="flex items-center gap-1.5 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-bold shadow-sm">
+        <span>🔥</span>
+        <span id="streak-count">0d</span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-28 space-y-4">
+
+      <!-- TAB 1: TODAY'S ROUTINE -->
+      <section id="tab-today" class="space-y-4">
+        <!-- Hero Player Card -->
+        <div class="bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 rounded-3xl p-5 text-white shadow-lg shadow-indigo-500/25 space-y-4">
+          <div class="flex items-center justify-between">
+            <span id="routine-status-pill" class="text-[11px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full">
+              Ready
+            </span>
+            <span id="routine-progress-text" class="text-xs font-semibold text-indigo-100">0 / 0 modules</span>
+          </div>
+          <div>
+            <h2 id="hero-module-title" class="text-lg font-extrabold leading-snug">Morning Learning Routine</h2>
+            <p id="hero-module-sub" class="text-xs text-indigo-100 mt-0.5">Tap below to start or resume</p>
+          </div>
+          <div class="w-full bg-white/20 h-2 rounded-full overflow-hidden">
+            <div id="overall-progress-bar" class="bg-amber-300 h-full w-0 progress-fill rounded-full"></div>
+          </div>
+          <button id="main-play-btn" onclick="toggleRoutinePlayback()" class="w-full bg-white text-indigo-700 font-extrabold py-3.5 rounded-2xl text-sm shadow-md active:scale-[0.98] transition-transform flex items-center justify-center gap-2">
+            <span id="main-play-icon">▶</span>
+            <span id="main-play-label">Start Morning Routine</span>
+          </button>
+        </div>
+
+        <!-- Active Module Interactive Stage -->
+        <div id="active-stage" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4 hidden"></div>
+
+        <!-- Today's Queue -->
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Today's Queue</h3>
+          <div id="today-queue-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMPLETION CALENDAR -->
+      <section id="tab-calendar" class="space-y-4 hidden">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="changeMonth(-1)" class="p-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm active:scale-95">←</button>
+            <h2 id="cal-month-label" class="text-base font-extrabold text-slate-900">Month Year</h2>
+            <button onclick="changeMonth(1)" class="p-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm active:scale-95">→</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="cal-grid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Completed</span>
+            <button onclick="markTodayComplete(true)" class="text-indigo-600 font-bold">Mark Today Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CONTENT MANAGEMENT -->
+      <section id="tab-manage" class="space-y-4 hidden">
+
+        <!-- Module Order & Weekly Rotation -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+          <h2 class="text-base font-extrabold text-slate-900">Modules & Weekly Rotation</h2>
+          <p class="text-xs text-slate-500">Toggle modules, reorder them, or choose which days they run.</p>
+          <div id="manage-modules-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Edit Weekly Chengyu -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+          <h2 class="text-base font-extrabold text-slate-900">Weekly Chengyu (成語)</h2>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Idiom (4 chars)</label>
+                <input id="edit-chengyu-idiom" type="text" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Pinyin / Zhuyin</label>
+                <input id="edit-chengyu-pinyin" type="text" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Meaning</label>
+              <input id="edit-chengyu-meaning" type="text" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Natural Dialogue (one line per speaker)</label>
+              <textarea id="edit-chengyu-sentence" rows="3" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Historical Background Story</label>
+              <textarea id="edit-chengyu-story" rows="2" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <button onclick="saveChengyu()" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm active:scale-[0.98] transition-transform">
+              Save Chengyu
+            </button>
+          </div>
+        </div>
+
+        <!-- Audio Uploads (Taiwanese & Japanese Song) -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+          <h2 class="text-base font-extrabold text-slate-900">Audio Uploads (Offline IndexedDB)</h2>
+
+          <!-- Taiwanese Audio -->
+          <div class="p-3.5 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-emerald-950">Taiwanese Language Review</span>
+              <span id="tw-audio-status" class="text-xs font-semibold text-emerald-700">No file</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 text-center bg-white border border-emerald-300 text-emerald-800 font-semibold py-2 px-3 rounded-xl text-xs cursor-pointer hover:bg-emerald-50">
+                Upload MP3 / M4A
+                <input type="file" accept="audio/*" class="hidden" onchange="handleAudioUpload(event, 'taiwanese')" />
+              </label>
+              <button onclick="clearAudio('taiwanese')" class="px-3 py-2 bg-rose-100 text-rose-700 font-semibold rounded-xl text-xs">Clear</button>
+            </div>
+          </div>
+
+          <!-- Japanese Song Audio & Verse -->
+          <div class="p-3.5 bg-rose-50/60 rounded-2xl border border-rose-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-rose-950">Japanese Song Verse</span>
+              <span id="jp-audio-status" class="text-xs font-semibold text-rose-700">No file</span>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Quick-Load Tokyo Drift Verse</label>
+              <div class="grid grid-cols-5 gap-1.5 mt-1">
+                <button onclick="loadTokyoDriftVerse(0)" class="py-1.5 bg-white border border-rose-300 text-rose-800 font-bold rounded-xl text-xs hover:bg-rose-100">V1</button>
+                <button onclick="loadTokyoDriftVerse(1)" class="py-1.5 bg-white border border-rose-300 text-rose-800 font-bold rounded-xl text-xs hover:bg-rose-100">V2</button>
+                <button onclick="loadTokyoDriftVerse(2)" class="py-1.5 bg-white border border-rose-300 text-rose-800 font-bold rounded-xl text-xs hover:bg-rose-100">V3</button>
+                <button onclick="loadTokyoDriftVerse(3)" class="py-1.5 bg-white border border-rose-300 text-rose-800 font-bold rounded-xl text-xs hover:bg-rose-100">V4</button>
+                <button onclick="loadTokyoDriftVerse(4)" class="py-1.5 bg-white border border-rose-300 text-rose-800 font-bold rounded-xl text-xs hover:bg-rose-100">V5</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 text-center bg-white border border-rose-300 text-rose-800 font-semibold py-2 px-3 rounded-xl text-xs cursor-pointer hover:bg-rose-50">
+                Upload Song Clip
+                <input type="file" accept="audio/*" class="hidden" onchange="handleAudioUpload(event, 'japanese')" />
+              </label>
+              <button onclick="clearAudio('japanese')" class="px-3 py-2 bg-rose-100 text-rose-700 font-semibold rounded-xl text-xs">Clear</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Loop Start (m:ss)</label>
+                <input id="edit-jp-start" type="text" placeholder="0:32" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-center font-mono focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Loop End (m:ss)</label>
+                <input id="edit-jp-end" type="text" placeholder="0:58" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-center font-mono focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Japanese | Romaji (one pair per line)</label>
+              <textarea id="edit-jp-lyrics" rows="3" placeholder="毎度お騒がせします | Maido osawagase shimasu" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">English Meaning</label>
+              <input id="edit-jp-meaning" type="text" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-600">Daily Repetitions</label>
+              <input id="edit-jp-reps" type="number" min="1" max="10" class="w-20 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm text-center font-bold" />
+            </div>
+            <button onclick="saveJapaneseSong()" class="w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm active:scale-[0.98] transition-transform">
+              Save Song Settings
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+          <h2 class="text-base font-extrabold text-slate-900">Backup & Restore</h2>
+          <p class="text-xs text-slate-500">Export your text, settings, and completion history as a JSON file.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportBackup()" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs">Export JSON</button>
+            <label class="bg-slate-100 text-slate-800 font-bold py-2.5 rounded-xl text-xs text-center cursor-pointer">
+              Import JSON
+              <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+            </label>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Bottom iOS Tab Bar -->
+    <nav class="safe-bottom fixed bottom-0 w-full max-w-[430px] bg-white/90 backdrop-blur-lg border-t border-slate-200/80 px-6 pt-2 flex justify-around items-center z-30">
+      <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center gap-0.5 py-1 text-indigo-600">
+        <span class="text-xl leading-none">☀️</span>
+        <span class="text-[11px] font-bold">Routine</span>
+      </button>
+      <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-0.5 py-1 text-slate-400">
+        <span class="text-xl leading-none">📅</span>
+        <span class="text-[11px] font-bold">Calendar</span>
+      </button>
+      <button onclick="switchTab('manage')" id="nav-manage" class="flex flex-col items-center gap-0.5 py-1 text-slate-400">
+        <span class="text-xl leading-none">⚙️</span>
+        <span class="text-[11px] font-bold">Manage</span>
+      </button>
+    </nav>
+
+    <!-- Toast Message Box -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+      Saved
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA & POKEMON TYPES
+    // =========================================================================
+    const POKEMON_TYPES = [
+      { name: 'Normal', bg: '#A8A77A' },
+      { name: 'Fire', bg: '#EE8130' },
+      { name: 'Water', bg: '#6390F0' },
+      { name: 'Grass', bg: '#7AC74C' },
+      { name: 'Electric', bg: '#F7D02C' },
+      { name: 'Ice', bg: '#96D9D6' },
+      { name: 'Fighting', bg: '#C22E28' },
+      { name: 'Poison', bg: '#A33EA1' },
+      { name: 'Ground', bg: '#E2BF65' },
+      { name: 'Flying', bg: '#A98FF3' },
+      { name: 'Psychic', bg: '#F95587' },
+      { name: 'Bug', bg: '#A6B91A' },
+      { name: 'Rock', bg: '#B6A136' },
+      { name: 'Ghost', bg: '#735797' },
+      { name: 'Dragon', bg: '#6F35FC' },
+      { name: 'Dark', bg: '#705746' },
+      { name: 'Steel', bg: '#B7B7CE' },
+      { name: 'Fairy', bg: '#D685AD' }
+    ];
+
+    const TOKYO_DRIFT_VERSES = [
+      {
+        startTime: '0:41',
+        endTime: '0:58',
+        lyrics: [
+          'いらっしゃい お待ちどうさま | Irasshai, omachidōsama',
+          '喧騒まみれ この街の演奏 | Kensō-mamire kono machi no ensō',
+          '黙ったまま 一度ついておいで | Damatta mama ichido tsuite oide',
+          '世界中 魅了するほどに豪華な | Sekaijū miryō suru hodo ni gōkana',
+          'Japan, 一番 Jump around | Japan, ichiban Jump around',
+          'さあ うち等の出番 | Saa uchira no deban',
+          'Teriyaki Boyz in the place to be | Teriyaki Boyz in the place to be',
+          '見せてやる (はい) in VIP | Misete yaru (hai) in VIP'
+        ].join('\n'),
+        meaning: 'Welcome, sorry for the wait / Follow the sound of this bustling city / Watch us shine in VIP.'
+      },
+      {
+        startTime: '1:12',
+        endTime: '1:28',
+        lyrics: [
+          'Like a 金田 対 鉄雄 | Like a Kaneda tai Tetsuo',
+          'ネオ東京 滅亡 | Neo Tokyo metsubō',
+          'なくなっちまう前に 熱を | Nakunatchimau mae ni netsu o',
+          '発散しきっちまおうぜ Let\'s go | Hassan shi kitchimaou ze, let\'s go',
+          '熱望 ズヒル ギロッポン ラボからエスコート | Netsubō Zu-hiru gi-roppon rabo kara esukōto',
+          '(えー?! すごい) 26号じゃない Nigo | (ē?! sugoi) Nijūroku-gō janai, Nigo',
+          '入力 ソルの座標 ピンポイント | Nyūryoku soru no zahyō pinpointo'
+        ].join('\n'),
+        meaning: 'Akira (Kaneda vs Tetsuo) references, Roppongi Hills & Nigo (BAPE) coordinates.'
+      },
+      {
+        startTime: '1:42',
+        endTime: '1:58',
+        lyrics: [
+          'はい！私 テリヤキボーイズ | Hai! Watashi Teriyaki Bōizu',
+          'あっという間 吹き飛ばすノイズ | At-to iu ma fukitobasu noizu',
+          '邁進してますんで ゲット | Maishin shitemasunde getto',
+          'ファンの数も 増えてます | Fan no kazu mo fuetemasu',
+          'ベーシックは サプライズで | Bēshikku wa sāpuraizu de',
+          'マジ 毎日が危ないぜ | Maji mainichi ga abunai ze',
+          '忍者風 賢者風 だけど芸者 | Ninja-fū kenja-fū dakedo geisha',
+          'BAPEの惑星からの使者 | BAPE no wakusei kara no shisha'
+        ].join('\n'),
+        meaning: 'Blowing away the noise, growing fanbase, messengers from Planet BAPE.'
+      },
+      {
+        startTime: '2:12',
+        endTime: '2:28',
+        lyrics: [
+          'Like a 公安9課 トグサ | Like a kōankyūka Togusa',
+          '待てばよい 是非 即採用 | Mateba yoi zehi soku saiyō',
+          'インターセプターして | Intāseputā shite',
+          '国際的犯罪は 万歳 | Kokusai-teki hanzai wa banzai',
+          'ほら Hands up ファレルがボム落とすと | Hora hands up Fareru ga bomb otosu to',
+          '踊り出す 今夜の Four boyz | Odori dasu kon\'ya no four boyz',
+          'From ファーイーストコースト | From fā īsuto kōsuto',
+          'どう囁く (私のゴーストは？) | Dō sasayaku (Watashi no gōsuto wa?)'
+        ].join('\n'),
+        meaning: 'Ghost in the Shell (Section 9 Togusa) & Pharrell dropping beats for the Far East Coast.'
+      },
+      {
+        startTime: '2:47',
+        endTime: '3:02',
+        lyrics: [
+          'Yah, Japan 毎日 ドキドキです | Yah, Japan mainichi doki-doki desu',
+          'ヒートアイランド 飛び飛びで | Hīto airando tobi-tobi de',
+          '燃える用紙で ぼちぼちねぇ～ | Moeru yōshi de bochi-bochi nee~',
+          '手招きで誘う こっちこっちへ | Temaneki de izanau kotchi-kotchi e',
+          'ヒートアップで 踊りそう | Hīto appu de odorisō',
+          '街中 滑って 乗り込む | Machijū subette norikomu',
+          'めっちゃ変わり者 でもシャッフル | Metcha kawarimono demo shaffuru',
+          'ごちゃごちゃの Fast and Furious | Gocha-gocha no fast and furious'
+        ].join('\n'),
+        meaning: 'Heart-pounding Japan every day, drifting through the heat island, Fast and Furious.'
+      }
+    ];
+
+    const DEFAULT_DATA = {
+      modules: [
+        { id: 'chengyu', title: 'Weekly Chengyu (成語)', subtitle: 'Taiwanese Dialogue • zh-TW TTS', type: 'chengyu', enabled: true, days: [0,1,2,3,4,5,6] },
+        { id: 'taiwanese', title: 'Taiwanese Language Review', subtitle: 'Audio Upload • Offline', type: 'taiwanese', enabled: true, days: [0,1,2,3,4,5,6] },
+        { id: 'japanese', title: 'Tokyo Drift — Verse Loop', subtitle: 'Daily Repetition • Side-by-Side', type: 'japanese', enabled: true, days: [0,1,2,3,4,5,6] },
+        { id: 'quiz', title: 'Topic Quiz', subtitle: '18-Type Pokémon GO Gate', type: 'quiz', enabled: true, days: [0,1,2,3,4,5,6] }
+      ],
+      chengyu: {
+        idiom: '半途而廢',
+        pinyin: 'bàn tú ér fèi',
+        meaning: 'To give up halfway; to leave something unfinished.',
+        sentence: 'A: 我最近想學日文，可是背五十音背到好煩喔，想說算了。\nB: 拜託，你才剛開始三天而已耶，不要半途而廢啦！每天聽一點就會有感覺了。',
+        story: 'Originally from the Book of Rites (禮記), comparing learning to walking a road—stopping halfway means you never reach the destination.'
+      },
+      japanese: {
+        startTime: TOKYO_DRIFT_VERSES[0].startTime,
+        endTime: TOKYO_DRIFT_VERSES[0].endTime,
+        lyrics: TOKYO_DRIFT_VERSES[0].lyrics,
+        meaning: TOKYO_DRIFT_VERSES[0].meaning,
+        reps: 5
+      },
+      activeQuizTopic: 'pokemon',
+      quizzes: {
+        pokemon: {
+          label: 'Pokémon GO Types',
+          mode: 'type_grid',
+          questions: [
+            { q: 'Which types are super effective against Ground?', answers: ['Water', 'Grass', 'Ice'] },
+            { q: 'Which types are super effective against Dragon?', answers: ['Ice', 'Dragon', 'Fairy'] },
+            { q: 'Which types are super effective against Steel?', answers: ['Fire', 'Fighting', 'Ground'] },
+            { q: 'Which types are super effective against Water?', answers: ['Grass', 'Electric'] }
+          ]
+        },
+        taiwanese_phrases: {
+          label: 'Taiwanese Phrases',
+          mode: 'multiple_choice',
+          questions: [
+            { q: 'What does "歹勢 (pháiⁿ-sè)" mean in Taiwanese?', options: ['Excuse me / Sorry', 'Delicious', 'See you tomorrow', 'Very expensive'], answer: 'Excuse me / Sorry' },
+            { q: 'How do you say "Thank you" in Taiwanese?', options: ['多謝 (to-siā)', '食飽未 (chia̍h-pá-buē)', '無要緊 (bô-iàu-kín)', '緊轉來 (kín tńg-lâi)'], answer: '多謝 (to-siā)' }
+          ]
+        }
+      },
+      completions: {}
+    };
+
+    // =========================================================================
+    // 2. STATE & STORAGE HELPERS
+    // =========================================================================
+    let appData = loadAppData();
+    let progress = loadProgress();
+    let activeAudioEl = null;
+    let audioDemoTimer = null;
+    let currentRep = 1;
+    let quizQuestionIndex = 0;
+    let quizAnswered = false;
+    let selectedTypes = [];
+    let calViewDate = new Date();
+
+    function loadAppData() {
+      try {
+        const raw = localStorage.getItem('morningRoutineData_v2');
+        if (raw) return JSON.parse(raw);
+      } catch (e) { console.error(e); }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveAppData() {
+      try {
+        localStorage.setItem('morningRoutineData_v2', JSON.stringify(appData));
+      } catch (e) { console.error(e); }
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadProgress() {
+      const todayKey = getTodayKey();
+      try {
+        const raw = localStorage.getItem('morningRoutineProgress_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.date === todayKey) return parsed;
+        }
+      } catch (e) { console.error(e); }
+      return { date: todayKey, currentIndex: 0, isRunning: false, completedIds: [] };
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('morningRoutineProgress_v2', JSON.stringify(progress));
+      } catch (e) { console.error(e); }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    // =========================================================================
+    // 3. INDEXEDDB FOR OFFLINE AUDIO FILES
+    // =========================================================================
+    const AudioDB = {
+      dbName: 'MorningRoutineAudioDB',
+      storeName: 'audioFiles',
+      open() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.dbName, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(this.storeName)) {
+              req.result.createObjectStore(this.storeName);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async set(key, value) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      async get(key) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readonly');
+          const req = tx.objectStore(this.storeName).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async remove(key) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 4. NAVIGATION & INITIALIZATION
+    // =========================================================================
+    function switchTab(tab) {
+      ['today', 'calendar', 'manage'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.classList.add('text-indigo-600');
+          navBtn.classList.remove('text-slate-400');
+        } else {
+          navBtn.classList.remove('text-indigo-600');
+          navBtn.classList.add('text-slate-400');
+        }
+      });
+      const titles = { today: 'Routine', calendar: 'Calendar', manage: 'Manage' };
+      document.getElementById('header-title').textContent = titles[tab];
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'manage') renderManage();
+      if (tab === 'today') renderToday();
+    }
+
+    function getTodaysModules() {
+      const dayOfWeek = new Date().getDay();
+      return appData.modules.filter(m => m.enabled && m.days.includes(dayOfWeek));
+    }
+
+    // =========================================================================
+    // 5. TODAY'S ROUTINE RENDERING
+    // =========================================================================
+    function renderToday() {
+      const queue = getTodaysModules();
+      const total = queue.length;
+      const idx = Math.min(progress.currentIndex, Math.max(0, total - 1));
+      const isDone = progress.currentIndex >= total && total > 0;
+
+      document.getElementById('routine-progress-text').textContent = `${Math.min(progress.currentIndex, total)} / ${total} modules`;
+      const pct = total > 0 ? Math.round((Math.min(progress.currentIndex, total) / total) * 100) : 0;
+      document.getElementById('overall-progress-bar').style.width = `${pct}%`;
+
+      const pill = document.getElementById('routine-status-pill');
+      const heroTitle = document.getElementById('hero-module-title');
+      const heroSub = document.getElementById('hero-module-sub');
+      const playIcon = document.getElementById('main-play-icon');
+      const playLabel = document.getElementById('main-play-label');
+
+      if (isDone) {
+        pill.textContent = 'Completed';
+        heroTitle.textContent = 'Morning Routine Complete!';
+        heroSub.textContent = 'Great job today. Tap below to restart if needed.';
+        playIcon.textContent = '↻';
+        playLabel.textContent = 'Restart Routine';
+        document.getElementById('active-stage').classList.add('hidden');
+      } else if (total === 0) {
+        pill.textContent = 'Rest Day';
+        heroTitle.textContent = 'No modules scheduled today';
+        heroSub.textContent = 'Enable modules in the Manage tab.';
+        playIcon.textContent = '⚙';
+        playLabel.textContent = 'Open Manage';
+        document.getElementById('active-stage').classList.add('hidden');
+      } else {
+        const currentMod = queue[idx];
+        pill.textContent = progress.isRunning ? 'Playing' : (progress.currentIndex > 0 ? 'Paused (Resumable)' : 'Ready');
+        heroTitle.textContent = currentMod.title;
+        heroSub.textContent = currentMod.subtitle;
+        playIcon.textContent = progress.isRunning ? '⏸' : '▶';
+        playLabel.textContent = progress.isRunning ? 'Pause Routine' : (progress.currentIndex > 0 ? 'Resume Routine' : 'Start Morning Routine');
+        renderActiveStage(currentMod);
+      }
+
+      const listEl = document.getElementById('today-queue-list');
+      listEl.innerHTML = queue.map((m, i) => {
+        const isCurrent = i === progress.currentIndex && !isDone;
+        const isCompleted = i < progress.currentIndex;
+        return `
+          <div onclick="jumpToModule(${i})" class="p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+            isCurrent ? 'bg-indigo-50/90 border-indigo-300 shadow-sm' : 'bg-white border-slate-200/80'
+          }">
+            <div class="flex items-center gap-3">
+              <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold ${
+                isCompleted ? 'bg-emerald-500 text-white' : (isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500')
+              }">
+                ${isCompleted ? '✓' : i + 1}
+              </div>
+              <div>
+                <p class="text-sm font-bold text-slate-900">${m.title}</p>
+                <p class="text-[11px] text-slate-500">${m.subtitle}</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold ${isCurrent ? 'text-indigo-600' : 'text-slate-400'}">
+              ${isCurrent ? 'Active' : (isCompleted ? 'Done' : 'Queued')}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActiveStage(mod) {
+      const stage = document.getElementById('active-stage');
+      stage.classList.remove('hidden');
+
+      if (mod.type === 'chengyu') {
+        const c = appData.chengyu;
+        const dialogueHtml = c.sentence.split('\n').filter(Boolean).map(line => `
+          <p class="text-sm font-medium text-slate-800 leading-relaxed">${line}</p>
+        `).join('');
+        stage.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Weekly Chengyu</span>
+            <button onclick="advanceModule()" class="text-xs font-semibold text-slate-400 hover:text-slate-700">Skip →</button>
+          </div>
+          <div class="text-center py-2">
+            <h3 class="text-4xl font-extrabold tracking-widest text-slate-900">${c.idiom}</h3>
+            <p class="text-sm font-semibold text-indigo-600 mt-1">${c.pinyin}</p>
+            <p class="text-sm text-slate-600 mt-2">${c.meaning}</p>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 space-y-1.5">
+            <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Natural Dialogue</p>
+            ${dialogueHtml}
+          </div>
+          <details class="bg-amber-50/80 p-3.5 rounded-2xl border border-amber-200/70">
+            <summary class="text-xs font-bold text-amber-900 cursor-pointer">Historical Background Story</summary>
+            <p class="text-xs text-amber-950 mt-2 leading-relaxed">${c.story}</p>
+          </details>
+          <button id="chengyu-tts-btn" onclick="speakChengyu(false)" class="w-full bg-indigo-100 text-indigo-800 font-bold py-3 rounded-2xl text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+            🔊 Speak Dialogue (AI Multi-Speaker)
+          </button>
+        `;
+      } else if (mod.type === 'taiwanese') {
+        stage.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Taiwanese Audio Review</span>
+            <button onclick="advanceModule()" class="text-xs font-semibold text-slate-400 hover:text-slate-700">Skip →</button>
+          </div>
+          <div class="py-3 text-center space-y-2">
+            <div class="w-14 h-14 mx-auto bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-2xl">🎧</div>
+            <p id="audio-filename-label" class="text-sm font-bold text-slate-800">Ready to play</p>
+            <p class="text-xs text-slate-500">Plays your uploaded Taiwanese audio offline.</p>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="audio-progress-bar" class="bg-emerald-500 h-full w-0 progress-fill"></div>
+          </div>
+        `;
+      } else if (mod.type === 'japanese') {
+        const j = appData.japanese;
+        const lyricRows = (j.lyrics || '').split('\n').filter(Boolean).map(line => {
+          const [jpText, romajiText] = line.split('|').map(s => s.trim());
+          return `
+            <div class="grid grid-cols-2 gap-2.5 py-2 border-b border-slate-200/70 last:border-b-0 items-center">
+              <p class="text-sm font-bold text-slate-900 text-left">${jpText || ''}</p>
+              <p class="text-xs font-medium text-indigo-600 text-left italic">${romajiText || ''}</p>
+            </div>
+          `;
+        }).join('');
+
+        stage.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Tokyo Drift • Verse Loop</span>
+            <span id="jp-rep-badge" class="text-xs font-bold bg-rose-100 text-rose-700 px-2.5 py-1 rounded-full">Loop ${currentRep} of ${j.reps}</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-mono text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+            <span>Segment: ${j.startTime || '0:00'} – ${j.endTime || 'End'}</span>
+            <span id="audio-filename-label" class="truncate max-w-[140px]">Ready</span>
+          </div>
+          <div class="bg-slate-50 px-3.5 py-2 rounded-2xl border border-slate-200/70">
+            <div class="grid grid-cols-2 gap-2.5 pb-1 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-400">
+              <span>日本語 (Japanese)</span>
+              <span>Romaji</span>
+            </div>
+            ${lyricRows}
+            <p class="text-xs text-slate-500 mt-2 pt-2 border-t border-slate-200/70">${j.meaning}</p>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="audio-progress-bar" class="bg-rose-500 h-full w-0 progress-fill"></div>
+          </div>
+          <button onclick="advanceModule()" class="w-full bg-slate-100 text-slate-700 font-bold py-2.5 rounded-2xl text-xs">
+            Skip to Next Module →
+          </button>
+        `;
+      } else if (mod.type === 'quiz') {
+        const topicKey = appData.activeQuizTopic;
+        const topic = appData.quizzes[topicKey];
+        const qList = topic.questions;
+        const qObj = qList[quizQuestionIndex % qList.length];
+
+        let topicPills = Object.keys(appData.quizzes).map(k => `
+          <button onclick="swapQuizTopic('${k}')" class="px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+            k === topicKey ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+          }">${appData.quizzes[k].label}</button>
+        `).join('');
+
+        if (topic.mode === 'type_grid') {
+          const gridHtml = POKEMON_TYPES.map(t => {
+            const isSelected = selectedTypes.includes(t.name);
+            return `
+              <button onclick="toggleTypeSelection('${t.name}')" id="type-pill-${t.name}"
+                style="background-color: ${t.bg};"
+                class="py-2 px-1 rounded-xl text-[11px] font-extrabold text-white shadow-sm transition-all uppercase tracking-wide ${
+                  isSelected ? 'ring-4 ring-slate-900 scale-95' : 'opacity-90 hover:opacity-100'
+                }">
+                ${t.name}
+              </button>
+            `;
+          }).join('');
+
+          stage.innerHTML = `
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-600">Interactive Quiz Gate</span>
+              <div class="flex gap-1.5">${topicPills}</div>
+            </div>
+            <p class="text-base font-extrabold text-slate-900 pt-1">${qObj.q}</p>
+            <p class="text-xs text-slate-500">Tap all types that apply, then check your answer.</p>
+            <div id="pokemon-type-grid" class="grid grid-cols-3 gap-2">${gridHtml}</div>
+            <button id="quiz-check-btn" onclick="checkTypeGridQuiz()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-2xl text-sm active:scale-[0.98] transition-transform">
+              Check Answer
+            </button>
+            <div id="quiz-feedback" class="hidden text-center text-xs font-bold py-2.5 px-3 rounded-xl"></div>
+            <button id="quiz-continue-btn" onclick="continueAfterQuiz()" class="hidden w-full bg-indigo-600 text-white font-bold py-3.5 rounded-2xl text-sm shadow-sm active:scale-[0.98] transition-transform">
+              Continue Routine →
+            </button>
+          `;
+        } else {
+          let optionsHtml = qObj.options.map(opt => `
+            <button onclick="answerQuiz('${opt.replace(/'/g, "\\'")}', '${qObj.answer.replace(/'/g, "\\'")}')" class="quiz-opt-btn w-full text-left px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-all">
+              ${opt}
+            </button>
+          `).join('');
+
+          stage.innerHTML = `
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-600">Interactive Quiz Gate</span>
+              <div class="flex gap-1.5">${topicPills}</div>
+            </div>
+            <p class="text-base font-extrabold text-slate-900 pt-1">${qObj.q}</p>
+            <div id="quiz-options" class="space-y-2">${optionsHtml}</div>
+            <div id="quiz-feedback" class="hidden text-center text-sm font-bold py-2 rounded-xl"></div>
+            <button id="quiz-continue-btn" onclick="continueAfterQuiz()" class="hidden w-full bg-indigo-600 text-white font-bold py-3.5 rounded-2xl text-sm shadow-sm active:scale-[0.98] transition-transform">
+              Continue Routine →
+            </button>
+          `;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. PLAYBACK ENGINE (ONE-BUTTON AUTO-ADVANCE & RESUME)
+    // =========================================================================
+    function toggleRoutinePlayback() {
+      const queue = getTodaysModules();
+      if (queue.length === 0) { switchTab('manage'); return; }
+
+      if (progress.currentIndex >= queue.length) {
+        progress.currentIndex = 0;
+        progress.isRunning = true;
+        saveProgress();
+        renderToday();
+        runCurrentModule();
+        return;
+      }
+
+      progress.isRunning = !progress.isRunning;
+      saveProgress();
+      renderToday();
+
+      if (progress.isRunning) {
+        runCurrentModule();
+      } else {
+        stopAllMedia();
+      }
+    }
+
+    function stopAllMedia() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (activeAudioEl) { activeAudioEl.pause(); activeAudioEl = null; }
+      if (audioDemoTimer) { clearInterval(audioDemoTimer); audioDemoTimer = null; }
+    }
+
+    function jumpToModule(index) {
+      stopAllMedia();
+      progress.currentIndex = index;
+      progress.isRunning = false;
+      currentRep = 1;
+      selectedTypes = [];
+      quizAnswered = false;
+      saveProgress();
+      renderToday();
+    }
+
+    function advanceModule() {
+      stopAllMedia();
+      const queue = getTodaysModules();
+      progress.currentIndex++;
+      currentRep = 1;
+      selectedTypes = [];
+      quizAnswered = false;
+      if (progress.currentIndex >= queue.length) {
+        progress.isRunning = false;
+        markTodayComplete(false);
+        saveProgress();
+        renderToday();
+        showToast('Morning Routine Complete! 🎉');
+      } else {
+        saveProgress();
+        renderToday();
+        if (progress.isRunning) runCurrentModule();
+      }
+    }
+
+    function runCurrentModule() {
+      const queue = getTodaysModules();
+      const mod = queue[progress.currentIndex];
+      if (!mod || !progress.isRunning) return;
+
+      if (mod.type === 'chengyu') {
+        speakChengyu(true);
+      } else if (mod.type === 'taiwanese') {
+        playModuleAudio('taiwanese', 1, () => advanceModule());
+      } else if (mod.type === 'japanese') {
+        playModuleAudio('japanese', appData.japanese.reps || 3, () => advanceModule());
+      } else if (mod.type === 'quiz') {
+        showToast('Answer the quiz to continue!');
+      }
+    }
+
+    // =========================================================================
+    // 7. TAIWANESE MANDARIN TTS & AUDIO PLAYER
+    // =========================================================================
+    function base64ToArrayBuffer(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate) {
+      const numChannels = 1;
+      const byteRate = sampleRate * numChannels * 2;
+      const blockAlign = numChannels * 2;
+      const dataSize = pcm16.length * 2;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16.length; i++, offset += 2) {
+        view.setInt16(offset, pcm16[i], true);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function fetchGeminiTTS(text, isMultiSpeaker) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+      const speechConfig = isMultiSpeaker
+        ? {
+            multiSpeakerVoiceConfig: {
+              speakerVoiceConfigs: [
+                { speaker: "A", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
+                { speaker: "B", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } }
+              ]
+            }
+          }
+        : {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: "Kore" }
+            }
+          };
+
+      const payload = {
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig
+        },
+        model: "gemini-2.5-flash-preview-tts"
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const part = result?.candidates?.[0]?.content?.parts?.[0];
+          const audioData = part?.inlineData?.data;
+          const mimeType = part?.inlineData?.mimeType;
+
+          if (audioData && mimeType && mimeType.startsWith("audio/")) {
+            const rateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const pcmData = base64ToArrayBuffer(audioData);
+            const pcm16 = new Int16Array(pcmData);
+            return pcmToWav(pcm16, sampleRate);
+          }
+          throw new Error('Missing audio data');
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
+    function speakChengyuFallback(autoAdvanceAfter) {
+      if (!('speechSynthesis' in window)) {
+        showToast('TTS not supported in this browser.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const c = appData.chengyu;
+      const textToSpeak = `${c.idiom}。${c.sentence.replace(/[AB]:/g, '')}`;
+      const utter = new SpeechSynthesisUtterance(textToSpeak);
+      utter.lang = 'zh-TW';
+      utter.rate = 0.9;
+
+      const voices = window.speechSynthesis.getVoices();
+      const twVoice = voices.find(v => v.lang === 'zh-TW' || v.lang === 'zh_TW');
+      if (twVoice) utter.voice = twVoice;
+
+      utter.onend = () => {
+        if (autoAdvanceAfter && progress.isRunning) {
+          setTimeout(() => advanceModule(), 800);
+        }
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function speakChengyu(autoAdvanceAfter) {
+      stopAllMedia();
+      const btn = document.getElementById('chengyu-tts-btn');
+      const c = appData.chengyu;
+      const cacheKey = `chengyu_tts_${c.idiom}_${c.sentence.length}`;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Generating AI Voice...';
+      }
+
+      try {
+        let wavBlob = null;
+        const cached = await AudioDB.get(cacheKey);
+        if (cached && cached.blob) {
+          wavBlob = cached.blob;
+        } else {
+          const hasMultiSpeaker = c.sentence.includes('A:') && c.sentence.includes('B:');
+          const promptText = hasMultiSpeaker
+            ? `Read this Taiwanese Mandarin dialogue naturally:\nA: ${c.idiom}\n${c.sentence}`
+            : `Read this Taiwanese Mandarin idiom and sentence naturally: ${c.idiom}。${c.sentence}`;
+          wavBlob = await fetchGeminiTTS(promptText, hasMultiSpeaker);
+          await AudioDB.set(cacheKey, { blob: wavBlob });
+        }
+
+        const url = URL.createObjectURL(wavBlob);
+        activeAudioEl = new Audio(url);
+        activeAudioEl.onended = () => {
+          URL.revokeObjectURL(url);
+          if (autoAdvanceAfter && progress.isRunning) {
+            setTimeout(() => advanceModule(), 800);
+          }
+        };
+        await activeAudioEl.play();
+      } catch (e) {
+        showToast('Using offline iOS voice fallback');
+        speakChengyuFallback(autoAdvanceAfter);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔊 Speak Dialogue (AI Multi-Speaker)';
+        }
+      }
+    }
+
+    function playDemoToneProgress(totalReps, onAllDone) {
+      let pct = 0;
+      const bar = document.getElementById('audio-progress-bar');
+      audioDemoTimer = setInterval(() => {
+        if (!progress.isRunning) { clearInterval(audioDemoTimer); return; }
+        pct += 5;
+        if (bar) bar.style.width = `${pct}%`;
+        if (pct >= 100) {
+          clearInterval(audioDemoTimer);
+          if (currentRep < totalReps) {
+            currentRep++;
+            const badge = document.getElementById('jp-rep-badge');
+            if (badge) badge.textContent = `Loop ${currentRep} of ${totalReps}`;
+            if (progress.isRunning) playDemoToneProgress(totalReps, onAllDone);
+          } else {
+            if (progress.isRunning) onAllDone();
+          }
+        }
+      }, 100);
+    }
+
+    // =========================================================================
+    // 8. QUIZ INTERACTIONS
+    // =========================================================================
+    function swapQuizTopic(topicKey) {
+      appData.activeQuizTopic = topicKey;
+      quizQuestionIndex = 0;
+      selectedTypes = [];
+      quizAnswered = false;
+      saveAppData();
+      renderToday();
+    }
+
+    function toggleTypeSelection(typeName) {
+      if (quizAnswered) return;
+      const idx = selectedTypes.indexOf(typeName);
+      if (idx > -1) selectedTypes.splice(idx, 1);
+      else selectedTypes.push(typeName);
+      renderToday();
+    }
+
+    function checkTypeGridQuiz() {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const topic = appData.quizzes[appData.activeQuizTopic];
+      const qObj = topic.questions[quizQuestionIndex % topic.questions.length];
+      const correctAnswers = qObj.answers || [];
+
+      POKEMON_TYPES.forEach(t => {
+        const pill = document.getElementById(`type-pill-${t.name}`);
+        if (!pill) return;
+        const picked = selectedTypes.includes(t.name);
+        const isCorrect = correctAnswers.includes(t.name);
+
+        pill.classList.remove('ring-4', 'ring-slate-900', 'opacity-90');
+        if (picked && isCorrect) {
+          pill.style.backgroundColor = '#10b981';
+          pill.classList.add('ring-2', 'ring-emerald-700');
+        } else if (picked && !isCorrect) {
+          pill.style.backgroundColor = '#ef4444';
+          pill.classList.add('ring-2', 'ring-rose-700');
+        } else if (!picked && isCorrect) {
+          pill.style.backgroundColor = '#eab308';
+          pill.classList.add('ring-2', 'ring-amber-600');
+        } else {
+          pill.classList.add('opacity-30');
+        }
+      });
+
+      document.getElementById('quiz-check-btn').classList.add('hidden');
+      const fb = document.getElementById('quiz-feedback');
+      const contBtn = document.getElementById('quiz-continue-btn');
+      fb.classList.remove('hidden');
+      contBtn.classList.remove('hidden');
+
+      const allRight = selectedTypes.length === correctAnswers.length && correctAnswers.every(a => selectedTypes.includes(a));
+      if (allRight) {
+        fb.textContent = '✓ Perfect! You got all super-effective types.';
+        fb.className = 'text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-700';
+      } else {
+        fb.textContent = `Green = Correct • Red = Wrong • Yellow = Missed (${correctAnswers.join(', ')})`;
+        fb.className = 'text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800';
+      }
+    }
+
+    function answerQuiz(selected, correct) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const fb = document.getElementById('quiz-feedback');
+      const contBtn = document.getElementById('quiz-continue-btn');
+      fb.classList.remove('hidden');
+      contBtn.classList.remove('hidden');
+
+      if (selected === correct) {
+        fb.textContent = '✓ Correct! Tap Continue when ready.';
+        fb.className = 'text-center text-sm font-bold py-2 rounded-xl bg-emerald-50 text-emerald-700';
+      } else {
+        fb.textContent = `✗ Answer: ${correct}`;
+        fb.className = 'text-center text-sm font-bold py-2 rounded-xl bg-rose-50 text-rose-700';
+      }
+    }
+
+    function continueAfterQuiz() {
+      quizQuestionIndex++;
+      selectedTypes = [];
+      quizAnswered = false;
+      advanceModule();
+    }
+
+    // =========================================================================
+    // 9. COMPLETION CALENDAR & STREAK
+    // =========================================================================
+    function markTodayComplete(showMsg) {
+      appData.completions[getTodayKey()] = true;
+      saveAppData();
+      updateStreakBadge();
+      if (showMsg) { renderCalendar(); showToast('Marked today complete!'); }
+    }
+
+    function updateStreakBadge() {
+      const count = Object.keys(appData.completions).length;
+      document.getElementById('streak-count').textContent = `${count}d`;
+    }
+
+    function changeMonth(delta) {
+      calViewDate.setMonth(calViewDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = calViewDate.getFullYear();
+      const month = calViewDate.getMonth();
+      document.getElementById('cal-month-label').textContent = calViewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayKey = getTodayKey();
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isDone = !!appData.completions[key];
+        const isToday = key === todayKey;
+        html += `
+          <div class="aspect-square flex items-center justify-center rounded-xl text-xs font-bold ${
+            isDone ? 'bg-emerald-500 text-white shadow-sm' : (isToday ? 'bg-indigo-100 text-indigo-700 ring-2 ring-indigo-500' : 'bg-slate-50 text-slate-700')
+          }">
+            ${d}
+          </div>
+        `;
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+    }
+
+    // =========================================================================
+    // 10. CONTENT MANAGEMENT & BACKUP
+    // =========================================================================
+    async function renderManage() {
+      const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      document.getElementById('manage-modules-list').innerHTML = appData.modules.map((m, i) => `
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input type="checkbox" ${m.enabled ? 'checked' : ''} onchange="toggleModule(${i})" class="w-4 h-4 accent-indigo-600 rounded" />
+              <span class="text-sm font-bold text-slate-800">${m.title}</span>
+            </label>
+            <div class="flex gap-1">
+              <button onclick="moveModule(${i}, -1)" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold">↑</button>
+              <button onclick="moveModule(${i}, 1)" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold">↓</button>
+            </div>
+          </div>
+          <div class="flex gap-1">
+            ${dayNames.map((dn, dIdx) => `
+              <button onclick="toggleModuleDay(${i}, ${dIdx})" class="flex-1 py-1 rounded-lg text-[10px] font-bold ${
+                m.days.includes(dIdx) ? 'bg-indigo-600 text-white' : 'bg-white text-slate-400 border border-slate-200'
+              }">${dn}</button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('edit-chengyu-idiom').value = appData.chengyu.idiom;
+      document.getElementById('edit-chengyu-pinyin').value = appData.chengyu.pinyin;
+      document.getElementById('edit-chengyu-meaning').value = appData.chengyu.meaning;
+      document.getElementById('edit-chengyu-sentence').value = appData.chengyu.sentence;
+      document.getElementById('edit-chengyu-story').value = appData.chengyu.story;
+
+      document.getElementById('edit-jp-start').value = appData.japanese.startTime || '0:32';
+      document.getElementById('edit-jp-end').value = appData.japanese.endTime || '0:58';
+      document.getElementById('edit-jp-lyrics').value = appData.japanese.lyrics || '';
+      document.getElementById('edit-jp-meaning').value = appData.japanese.meaning || '';
+      document.getElementById('edit-jp-reps').value = appData.japanese.reps || 5;
+
+      const tw = await AudioDB.get('taiwanese');
+      const jp = await AudioDB.get('japanese');
+      document.getElementById('tw-audio-status').textContent = tw ? tw.name : 'No file';
+      document.getElementById('jp-audio-status').textContent = jp ? jp.name : 'No file';
+    }
+
+    function toggleModule(i) {
+      appData.modules[i].enabled = !appData.modules[i].enabled;
+      saveAppData();
+    }
+
+    function moveModule(i, dir) {
+      const target = i + dir;
+      if (target < 0 || target >= appData.modules.length) return;
+      const temp = appData.modules[i];
+      appData.modules[i] = appData.modules[target];
+      appData.modules[target] = temp;
+      saveAppData();
+      renderManage();
+    }
+
+    function toggleModuleDay(mIdx, dIdx) {
+      const days = appData.modules[mIdx].days;
+      const pos = days.indexOf(dIdx);
+      if (pos > -1) days.splice(pos, 1);
+      else days.push(dIdx);
+      saveAppData();
+      renderManage();
+    }
+
+    function saveChengyu() {
+      appData.chengyu = {
+        idiom: document.getElementById('edit-chengyu-idiom').value.trim(),
+        pinyin: document.getElementById('edit-chengyu-pinyin').value.trim(),
+        meaning: document.getElementById('edit-chengyu-meaning').value.trim(),
+        sentence: document.getElementById('edit-chengyu-sentence').value.trim(),
+        story: document.getElementById('edit-chengyu-story').value.trim()
+      };
+      saveAppData();
+      showToast('Chengyu saved!');
+    }
+
+    function saveJapaneseSong() {
+      appData.japanese = {
+        startTime: document.getElementById('edit-jp-start').value.trim() || '0:00',
+        endTime: document.getElementById('edit-jp-end').value.trim() || '',
+        lyrics: document.getElementById('edit-jp-lyrics').value.trim(),
+        meaning: document.getElementById('edit-jp-meaning').value.trim(),
+        reps: Math.max(1, parseInt(document.getElementById('edit-jp-reps').value) || 5)
+      };
+      saveAppData();
+      showToast('Japanese Song settings saved!');
+    }
+
+    function loadTokyoDriftVerse(index) {
+      const v = TOKYO_DRIFT_VERSES[index];
+      if (!v) return;
+      document.getElementById('edit-jp-start').value = v.startTime;
+      document.getElementById('edit-jp-end').value = v.endTime;
+      document.getElementById('edit-jp-lyrics').value = v.lyrics;
+      document.getElementById('edit-jp-meaning').value = v.meaning;
+      saveJapaneseSong();
+      showToast(`Loaded Tokyo Drift Verse ${index + 1}!`);
+    }
+
+    async function handleAudioUpload(event, key) {
+      const file = event.target.files[0];
+      if (!file) return;
+      await AudioDB.set(key, { name: file.name, blob: file });
+      showToast(`Saved ${file.name} offline!`);
+      renderManage();
+    }
+
+    async function clearAudio(key) {
+      await AudioDB.remove(key);
+      showToast('Audio cleared.');
+      renderManage();
+    }
+
+    function exportBackup() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appData, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `morning-routine-backup-${getTodayKey()}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          appData = JSON.parse(e.target.result);
+          saveAppData();
+          renderManage();
+          showToast('Backup restored!');
+        } catch (err) {
+          showToast('Invalid JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+      updateStreakBadge();
+      renderToday();
+    });
+  </script>
+</body>
+</html>
